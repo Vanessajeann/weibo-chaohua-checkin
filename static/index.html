@@ -104,6 +104,11 @@ textarea{height:84px;resize:vertical}
 .time-pick select{width:74px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
   padding:9px 6px;color:var(--text);font-size:13px;outline:none;text-align:center;
   -webkit-appearance:none;appearance:none}
+.time-pick input[type=number]{width:62px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:9px 6px;color:var(--text);font-size:13px;outline:none;text-align:center;
+  -moz-appearance:textfield}
+.time-pick input[type=number]::-webkit-outer-spin-button,
+.time-pick input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .time-pick .colon{color:var(--sub);font-size:13px}
 .push-title{font-size:12px;color:var(--sub);margin:12px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
 .push-title{font-size:13px;color:var(--text);font-weight:600;margin:18px 0 12px;
@@ -226,10 +231,12 @@ textarea{height:84px;resize:vertical}
       </div>
     </div>
     <div class="set-row">
-      <div class="lab">失效提醒<small>发现账号失效后的重复提醒节奏，选「不重复」则只推一条</small></div>
-      <div class="time-pick" style="display:flex;gap:8px">
-        <select id="set-remind-interval" aria-label="提醒间隔"></select>
-        <select id="set-remind-times" aria-label="提醒次数"></select>
+      <div class="lab">失效提醒<small>发现账号失效后的重复提醒节奏，次数填 0 则只推一条</small></div>
+      <div class="time-pick" style="display:flex;gap:6px">
+        <input type="number" id="set-remind-interval" min="1" max="120" aria-label="提醒间隔（分钟）" autocomplete="off">
+        <span class="colon">分钟</span>
+        <input type="number" id="set-remind-times" min="0" max="10" aria-label="提醒次数" autocomplete="off">
+        <span class="colon">次</span>
       </div>
     </div>
     <div class="push-title">📮 推送渠道 Key —— 任填一个即可收到推送，多填多推</div>
@@ -315,7 +322,8 @@ let qrTimer = null, qrQrid = null;
 // (只读字段不会被自动填充), 用户点击聚焦后解除, 离开再恢复。
 (function preventAutofill(){
   ['push-pushplus','push-wecom','push-serverchan','push-bark','push-tg-token',
-   'push-tg-chat','set-push-hour','cookie-input','pwd-user','pwd-pass'].forEach(id=>{
+   'push-tg-chat','set-push-hour','set-remind-interval','set-remind-times',
+   'cookie-input','pwd-user','pwd-pass'].forEach(id=>{
     const el = document.getElementById(id);
     if(!el) return;
     el.setAttribute('readonly','readonly');
@@ -611,14 +619,6 @@ function fillIntervalOptions(){
   [1, 2, 3, 4, 6, 8, 12, 24].forEach(n => el.add(new Option('每 ' + n + ' 小时', String(n))));
 }
 
-function fillRemindOptions(){
-  const iv = $('#set-remind-interval'), n = $('#set-remind-times');
-  if(iv && !iv.options.length)
-    [5, 10, 15, 30, 60].forEach(m => iv.add(new Option('每 ' + m + ' 分钟', String(m))));
-  if(n && !n.options.length)
-    [0, 1, 2, 3, 5, 8].forEach(c => n.add(new Option(c === 0 ? '不重复提醒' : '重复 ' + c + ' 次', String(c))));
-}
-
 /* 把后端返回的 ISO 时间转成「今天 21:38」这类可读文案 */
 function fmtNextCheck(iso){
   if(!iso) return '';
@@ -653,7 +653,6 @@ async function loadSettings(){
     const s = j.settings, p = s.push;
     fillTimeOptions();
     fillIntervalOptions();
-    fillRemindOptions();
     $('#set-daily').checked = s.enable_daily;
     const t = String(s.checkin_time || '09:00').slice(0, 5).split(':');
     $('#set-time-h').value = t[0] || '09';
